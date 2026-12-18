@@ -1,0 +1,35 @@
+name: truly_pocket_guard
+description: "Truly Pocket Dial Protector, all of it (the user asked, 2026-11-17): a foreground service that, while the screen is on, covers the phone with a half see-through protection screen the moment the proximity sensor is covered and takes it off the moment it is uncovered (with a checkbox to open the app when uncovered), and covers it too after an idle time with no tapping (2 minutes to begin with; truly_overlay's TapWatch, shared with Truly Awake). PocketGuardPage is the whole screen. Its only permission the user grants: Display over other apps (truly_overlay)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The look: TrulyPanel, TrulyFoldCard, TrulyStatusTile, TrulyStepSlider.
+  truly_ui:
+    path: ../truly_ui
+  # "Display over other apps": checked and its Android settings opened.
+  truly_permissions:
+    path: ../truly_permissions
+  # Drawing over other apps, shared with Truly Awake (2026-11-17): the
+  # window settings, the tap watcher for the idle time, the way back from
+  # the idle protection (N quick taps), the bars hidden. SYSTEM_ALERT_WINDOW.
+  truly_overlay:
+    path: ../truly_overlay
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # The Android side: PocketService, the protection screen, the boot
+  # receiver (android/, TrulyPocketGuardPlugin.kt). Android only.
+  plugin:
+    platforms:
+      android:
+        package: com.trulysuite.truly_pocket_guard
+        pluginClass: TrulyPocketGuardPlugin

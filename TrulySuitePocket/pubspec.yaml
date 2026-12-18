@@ -1,0 +1,47 @@
+name: truly_suite_pocket
+description: "Truly Pocket Dial Protector: covers the screen the moment the phone goes into a pocket or bag, and after an idle time, so nothing is pressed by accident."
+# ANDROID ONLY, NEVER FOR iPHONE (the user decided, 2026-12-14): iOS lets no
+# app draw over other apps or the call screen, so this cannot work on an
+# iPhone and Apple would reject it. Do not add an ios/ folder.
+# apple_build.ps1 refuses this app.
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Everything Truly Pocket Dial Protector is (the user asked, 2026-11-17):
+  # the service, the protection screen and PocketGuardPage; its permissions
+  # come with it (Display over other apps through truly_overlay).
+  truly_pocket_guard:
+    path: ../packages/truly_pocket_guard
+  truly_ui:
+    path: ../packages/truly_ui
+  # The Permissions card in settings (the user asked, 2026-10-27).
+  truly_permissions:
+    path: ../packages/truly_permissions
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # The launcher icons (branding/truly-suite-icons/make_icons.js draws them).
+  flutter_launcher_icons: ^0.14.4
+
+# The Truly Suite icon: drawn by branding/truly-suite-icons/make_icons.js
+# into assets/icon; then run `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 24
+
+flutter:
+  uses-material-design: true

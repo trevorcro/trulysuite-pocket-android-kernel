@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Truly Pocket Dial Protector (the user asked, 2026-11-17: "The new app
+     only needs draw over other apps permission"). The one permission the
+     user grants is "Display over other apps" (truly_overlay). Here only
+     the normal ones a watch that keeps running needs, granted at install
+     with nothing asked: the foreground service and its special-use type,
+     and starting again after a restart. No notifications permission: the
+     service's notice is required by Android, and shows quietly in the
+     phone's running-apps list without it. The proximity sensor needs no
+     permission. No internet. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Held off while something is recorded (the user asked, 2026-11-18):
+         Android 15's "is the screen being recorded" (a normal permission,
+         nothing asked), and Truly Suite Screen Capture's word that it
+         records, between our release-signed apps only (also declared by
+         truly_screen_record, same name and signature). Cameras in use need
+         no permission. -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
+    <permission
+        android:name="com.trulysuite.permission.RECORDING_STATE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.trulysuite.permission.RECORDING_STATE" />
+
+    <application>
+        <service
+            android:name="com.trulysuite.truly_pocket_guard.PocketService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Protects against pocket dials: while the screen is on, it watches the proximity sensor and covers the screen with a protection screen the moment the phone is in a pocket or bag, removing it the moment it is taken out; and covers it after the idle time the user set. The sensor can only be watched by a running service while the user is in other apps." />
+        </service>
+
+        <!-- The protection screen, a full-screen see-through page (the
+             user, 2026-11-17: a window over other apps could not stop a
+             swipe from the top): its own task, out of the recent apps, no
+             animation, over the lock screen too. -->
+        <activity
+            android:name="com.trulysuite.truly_pocket_guard.PocketGuardActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.trulysuite.pocketguard"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:showWhenLocked="true"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:theme="@style/TrulyPocketGuardTheme" />
+
+        <!-- The protection back on after the phone restarts or the app is
+             updated, if it was on. -->
+        <receiver
+            android:name="com.trulysuite.truly_pocket_guard.PocketBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
