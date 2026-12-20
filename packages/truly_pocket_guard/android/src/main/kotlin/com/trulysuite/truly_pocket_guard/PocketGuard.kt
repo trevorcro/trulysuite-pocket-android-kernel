@@ -199,7 +199,7 @@ object PocketGuard {
             contentDescription = if (why == POCKET) {
                 "Proximity detected. Uncover the sensor, near the top right corner."
             } else {
-                "Truly Pocket Dial Protector. Tap the screen ${wake.taps} times quickly."
+                "Pocket Dial Protector by Truly. Tap the screen ${wake.taps} times quickly."
             }
             invalidate()
         }
@@ -353,7 +353,7 @@ object PocketGuard {
                 ending -> "Going in"
                 // The user, 2026-11-19: "Proximity Detected".
                 mode == POCKET -> "Proximity Detected"
-                else -> "Truly Pocket Dial Protector"
+                else -> "Pocket Dial Protector by Truly"
             }
             // One line under it (the user, 2026-11-18: "Remove to use your
             // phone text").

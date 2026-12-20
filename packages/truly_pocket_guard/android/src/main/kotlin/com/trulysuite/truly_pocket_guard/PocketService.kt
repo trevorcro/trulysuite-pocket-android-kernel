@@ -402,7 +402,7 @@ class PocketService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Protection", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while Truly Pocket Dial Protector is on."
+                description = "Shown while Pocket Dial Protector by Truly is on."
                 setShowBadge(false)
             }
         )
