@@ -23,6 +23,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.trulysuite.truly_overlay.FullScreenWatch
 import com.trulysuite.truly_overlay.TapWatch
 
 /**
@@ -39,6 +40,11 @@ import com.trulysuite.truly_overlay.TapWatch
  * shared with Truly Awake): the idle time with no burst of taps brings the
  * protection screen up too ([PocketGuard.IDLE]), until the quick taps (3 to begin with).
  * The screen going off takes it away and stops both.
+ *
+ * While something is full screen (a game, a video; truly_overlay's
+ * FullScreenWatch) the idle protection holds off and the sensor must stay
+ * covered [FULL_SCREEN_COVER_MS] (the user, 2026-12-28: both protections
+ * interrupted games).
  */
 class PocketService : Service() {
 
@@ -53,6 +59,13 @@ class PocketService : Service() {
 
         /** How often a protection that is up is checked to be on screen. */
         private const val GUARD_CHECK_MS = 5_000L
+
+        /**
+         * How long the sensor must stay covered while something is full
+         * screen, at least: a hand holding the phone sideways to play passes
+         * over it, a pocket stays.
+         */
+        private const val FULL_SCREEN_COVER_MS = 3_000L
 
         /** Starts (or refreshes) the protection; false when Android refused. */
         fun start(context: Context): Boolean = try {
@@ -115,6 +128,19 @@ class PocketService : Service() {
             if (unlocked) active()
         }
     }
+
+    /**
+     * Something full screen (2026-12-28). The protection page is full screen
+     * itself, so this only counts while no protection is up
+     * ([fullScreenApp]). When it ends the idle time starts from then.
+     */
+    private val fullScreens = FullScreenWatch(this) { on ->
+        if (!on && unlocked) active()
+    }
+
+    /** Another app is full screen now: a game or a video. */
+    private fun fullScreenApp(): Boolean =
+        PocketGuard.reason == PocketGuard.NONE && fullScreens.fullScreen
 
     /** Looked at afresh (a call may have started since): held off? */
     private fun heldOff(): Boolean {
@@ -187,7 +213,13 @@ class PocketService : Service() {
                 main.removeCallbacks(coverLater)
                 main.removeCallbacks(uncoverLater)
                 if (covered) {
-                    main.postDelayed(coverLater, PocketSettings.coverDelayMs(this@PocketService).toLong())
+                    val delay = PocketSettings.coverDelayMs(this@PocketService).toLong()
+                    main.postDelayed(
+                        coverLater,
+                        // A game or video: a few seconds, so a hand passing
+                        // over the sensor does not interrupt it.
+                        if (fullScreenApp()) maxOf(delay, FULL_SCREEN_COVER_MS) else delay,
+                    )
                 } else {
                     main.postDelayed(uncoverLater, PocketSettings.uncoverDelayMs(this@PocketService).toLong())
                 }
@@ -217,6 +249,7 @@ class PocketService : Service() {
         // Protected system broadcasts: no app can send them.
         ContextCompat.registerReceiver(this, screen, filter, ContextCompat.RECEIVER_EXPORTED)
         recordings.start()
+        fullScreens.start()
         if (screenOn()) {
             listen(true)
             if (!keyguardLocked()) inUse()
@@ -238,6 +271,7 @@ class PocketService : Service() {
         }
         recordings.stop()
         screenOff()
+        fullScreens.stop()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -303,6 +337,8 @@ class PocketService : Service() {
     // -------------------------------------------------------------- idle
 
     private fun inUse() {
+        // Again here: "Display over other apps" may have come on since.
+        fullScreens.start()
         if (unlocked) return
         unlocked = true
         active()
@@ -335,8 +371,10 @@ class PocketService : Service() {
         idleDueWall = 0L
         // Already up (in a pocket): later. A call no longer holds it off
         // (2026-11-18).
-        // Recording (2026-11-18): the idle time starts again instead.
-        if (PocketGuard.reason != PocketGuard.NONE || heldOff()) {
+        // Recording (2026-11-18): the idle time starts again instead. So it
+        // does while a game or video is full screen (2026-12-28): a thumb
+        // held on the screen or a cutscene is not idle.
+        if (PocketGuard.reason != PocketGuard.NONE || heldOff() || fullScreenApp()) {
             active()
             return
         }
